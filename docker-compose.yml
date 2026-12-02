@@ -71,7 +71,7 @@ services:
   flag-service:
     build:
       context: ./flag-service
-    image: ${DOCKER_USERNAME:-featureflow}/featureflow-flag-service:1.0.0
+    image: joelrithick/featureflow-flag-service:1.0.0
     environment:
       DB_URL: jdbc:postgresql://flag-db:5432/flag_db
       DB_USERNAME: flag_user
@@ -92,7 +92,7 @@ services:
   rollout-service:
     build:
       context: ./rollout-service
-    image: ${DOCKER_USERNAME:-featureflow}/featureflow-rollout-service:1.0.0
+    image: joelrithick/featureflow-rollout-service:1.0.0
     environment:
       DB_URL: jdbc:postgresql://rollout-db:5432/rollout_db
       DB_USERNAME: rollout_user
@@ -116,7 +116,7 @@ services:
   analytics-service:
     build:
       context: ./analytics-service
-    image: ${DOCKER_USERNAME:-featureflow}/featureflow-analytics-service:1.0.0
+    image: joelrithick/featureflow-analytics-service:1.0.0
     environment:
       MONGODB_URI: mongodb://mongodb:27017/analytics_db
       RABBITMQ_HOST: rabbitmq
@@ -135,7 +135,7 @@ services:
   notification-service:
     build:
       context: ./notification-service
-    image: ${DOCKER_USERNAME:-featureflow}/featureflow-notification-service:1.0.0
+    image: joelrithick/featureflow-notification-service:1.0.0
     environment:
       DB_URL: jdbc:postgresql://notification-db:5432/notification_db
       DB_USERNAME: notification_user
