@@ -1,0 +1,215 @@
+# ── flag-db ──────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flag-db-pvc
+  namespace: featureflow
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flag-db
+  namespace: featureflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flag-db
+  template:
+    metadata:
+      labels:
+        app: flag-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: flag_db
+            - name: POSTGRES_USER
+              value: flag_user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: featureflow-secrets
+                  key: flag-db-password
+          volumeMounts:
+            - name: flag-db-data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "flag_user", "-d", "flag_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "flag_user", "-d", "flag_db"]
+            initialDelaySeconds: 15
+            periodSeconds: 15
+      volumes:
+        - name: flag-db-data
+          persistentVolumeClaim:
+            claimName: flag-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flag-db
+  namespace: featureflow
+spec:
+  selector:
+    app: flag-db
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# ── rollout-db ───────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rollout-db-pvc
+  namespace: featureflow
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rollout-db
+  namespace: featureflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rollout-db
+  template:
+    metadata:
+      labels:
+        app: rollout-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: rollout_db
+            - name: POSTGRES_USER
+              value: rollout_user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: featureflow-secrets
+                  key: rollout-db-password
+          volumeMounts:
+            - name: rollout-db-data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "rollout_user", "-d", "rollout_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "rollout_user", "-d", "rollout_db"]
+            initialDelaySeconds: 15
+            periodSeconds: 15
+      volumes:
+        - name: rollout-db-data
+          persistentVolumeClaim:
+            claimName: rollout-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rollout-db
+  namespace: featureflow
+spec:
+  selector:
+    app: rollout-db
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# ── notification-db ──────────────────────────────────────────────────────────
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notification-db-pvc
+  namespace: featureflow
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-db
+  namespace: featureflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-db
+  template:
+    metadata:
+      labels:
+        app: notification-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: notification_db
+            - name: POSTGRES_USER
+              value: notification_user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: featureflow-secrets
+                  key: notification-db-password
+          volumeMounts:
+            - name: notification-db-data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "notification_user", "-d", "notification_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "notification_user", "-d", "notification_db"]
+            initialDelaySeconds: 15
+            periodSeconds: 15
+      volumes:
+        - name: notification-db-data
+          persistentVolumeClaim:
+            claimName: notification-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-db
+  namespace: featureflow
+spec:
+  selector:
+    app: notification-db
+  ports:
+    - port: 5432
+      targetPort: 5432

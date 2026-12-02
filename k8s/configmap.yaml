@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: featureflow-config
+  namespace: featureflow
+data:
+  # Kubernetes DNS service discovery — no hardcoded IPs
+  FLAG_SERVICE_URL: http://flag-service:8081
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USERNAME: guest
+  # PostgreSQL connection URLs using k8s DNS names
+  FLAG_DB_URL: jdbc:postgresql://flag-db:5432/flag_db
+  FLAG_DB_USERNAME: flag_user
+  ROLLOUT_DB_URL: jdbc:postgresql://rollout-db:5432/rollout_db
+  ROLLOUT_DB_USERNAME: rollout_user
+  NOTIFICATION_DB_URL: jdbc:postgresql://notification-db:5432/notification_db
+  NOTIFICATION_DB_USERNAME: notification_user
+  # MongoDB using k8s DNS name
+  MONGODB_URI: mongodb://mongodb:27017/analytics_db
