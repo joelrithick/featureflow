@@ -1,0 +1,181 @@
+services:
+
+  # ─── Infrastructure ───────────────────────────────────────────────────────
+
+  flag-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: flag_db
+      POSTGRES_USER: flag_user
+      POSTGRES_PASSWORD: flag_pass
+    volumes:
+      - flag-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flag_user -d flag_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rollout-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rollout_db
+      POSTGRES_USER: rollout_user
+      POSTGRES_PASSWORD: rollout_pass
+    volumes:
+      - rollout-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rollout_user -d rollout_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  notification-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_pass
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notification_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongodb:
+    image: mongo:7-jammy
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ─── Microservices ────────────────────────────────────────────────────────
+
+  flag-service:
+    build:
+      context: ./flag-service
+    image: ${DOCKER_USERNAME:-featureflow}/featureflow-flag-service:1.0.0
+    environment:
+      DB_URL: jdbc:postgresql://flag-db:5432/flag_db
+      DB_USERNAME: flag_user
+      DB_PASSWORD: flag_pass
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      flag-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  rollout-service:
+    build:
+      context: ./rollout-service
+    image: ${DOCKER_USERNAME:-featureflow}/featureflow-rollout-service:1.0.0
+    environment:
+      DB_URL: jdbc:postgresql://rollout-db:5432/rollout_db
+      DB_USERNAME: rollout_user
+      DB_PASSWORD: rollout_pass
+      RABBITMQ_HOST: rabbitmq
+      FLAG_SERVICE_URL: http://flag-service:8081
+    depends_on:
+      rollout-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      flag-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  analytics-service:
+    build:
+      context: ./analytics-service
+    image: ${DOCKER_USERNAME:-featureflow}/featureflow-analytics-service:1.0.0
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/analytics_db
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  notification-service:
+    build:
+      context: ./notification-service
+    image: ${DOCKER_USERNAME:-featureflow}/featureflow-notification-service:1.0.0
+    environment:
+      DB_URL: jdbc:postgresql://notification-db:5432/notification_db
+      DB_USERNAME: notification_user
+      DB_PASSWORD: notification_pass
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ─── NGINX API Gateway ────────────────────────────────────────────────────
+
+  gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      flag-service:
+        condition: service_healthy
+      rollout-service:
+        condition: service_healthy
+      analytics-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+
+# ─── Volumes ──────────────────────────────────────────────────────────────
+
+volumes:
+  flag-db-data:
+  rollout-db-data:
+  notification-db-data:
+  mongodb-data:
+  rabbitmq-data:
